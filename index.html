@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HMK Piano Keyboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0f13, #1a1a24);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            color: #fff;
+            padding: 20px;
+            position: relative;
+        }
+
+        h1 {
+            font-weight: 300;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            background: linear-gradient(45deg, #fff, #8a8a9e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* --- ADSTERRA AD STYLES --- */
+        .ad-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px dashed #444;
+            margin: 15px 0;
+            min-height: 90px;
+            width: 100%;
+            max-width: 728px;
+            color: #666;
+            font-size: 12px;
+        }
+
+        .floating-ad {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 160px;
+            height: 600px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px dashed #444;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #666;
+            font-size: 12px;
+            z-index: 100;
+        }
+        .ad-left { left: 10px; }
+        .ad-right { right: 10px; }
+
+        @media (max-width: 1400px) {
+            .floating-ad { display: none; }
+        }
+
+        /* Dashboard Styles */
+        .dashboard {
+            background: #16161e;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+            margin-bottom: 25px;
+            border: 1px solid #2a2a35;
+            z-index: 10;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #8a8a9e;
+            letter-spacing: 1px;
+        }
+
+        select, button {
+            background: #22222b;
+            color: #fff;
+            border: 1px solid #3a3a4a;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-size: 13px;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        select:hover, button:hover {
+            background: #2d2d3a;
+            border-color: #55556d;
+        }
+
+        .btn-rec {
+            background: #cc2424;
+            border-color: #991b1b;
+            font-weight: bold;
+        }
+        .btn-rec.recording {
+            animation: pulse 1.5s infinite;
+            background: #991b1b;
+        }
+
+        .btn-stop {
+            background: #444;
+            border: none;
+            color: #aaa;
+            cursor: not-allowed;
+        }
+        .btn-stop.active {
+            background: #10b981;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        #status {
+            font-size: 12px;
+            color: #10b981;
+            font-weight: bold;
+        }
+
+        /* Piano Interface */
+        .piano-housing {
+            background: #0a0a0d;
+            padding: 40px 15px 15px 15px;
+            border-radius: 10px;
+            border-top: 12px solid #8b0000;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            display: inline-block;
+            position: relative;
+            z-index: 10;
+        }
+
+        .piano-keys {
+            display: flex;
+            position: relative;
+        }
+
+        .key {
+            position: relative;
+            width: 50px;
+            height: 240px;
+            background: linear-gradient(to bottom, #ffffff 0%, #f4f4f4 90%, #e0e0e0 100%);
+            border: 1px solid #b5b5b5;
+            border-radius: 0 0 4px 4px;
+            cursor: pointer;
+            z-index: 1;
+            box-shadow: inset 0 1px 0 #fff, 0 4px 3px rgba(0,0,0,0.1);
+        }
+
+        .key.active {
+            background: linear-gradient(to bottom, #e0e0e0 0%, #cccccc 100%);
+            height: 238px;
+            top: 2px;
+            box-shadow: inset 0 4px 4px rgba(0,0,0,0.2);
+        }
+
+        .key.black {
+            position: absolute;
+            width: 30px;
+            height: 145px;
+            background: linear-gradient(to bottom, #1a1a1a 0%, #000000 100%);
+            border: 1px solid #000;
+            border-radius: 0 0 3px 3px;
+            z-index: 2;
+            margin-left: -15px;
+            box-shadow: inset 0 1px 1px rgba(255,255,255,0.2), 0 4px 5px rgba(0,0,0,0.5);
+        }
+
+        .key.black.active {
+            background: linear-gradient(to bottom, #000 0%, #222 100%);
+            height: 144px;
+        }
+
+        .pckey-label {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            font-weight: bold;
+            color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            pointer-events: none;
+        }
+
+        .key.black .pckey-label {
+            color: #0ecb87;
+            bottom: 10px;
+            font-size: 11px;
+            background: rgba(0,0,0,0.5);
+        }
+
+        .hide-labels .pckey-label { display: none; }
+
+        /* Footer Credits */
+        .footer-credits {
+            margin-top: 20px;
+            font-size: 14px;
+            color: #8a8a9e;
+            letter-spacing: 1px;
+            font-weight: 400;
+            z-index: 10;
+        }
+        
+        .footer-credits span {
+            color: #10b981;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="floating-ad ad-left"><script>
+        atOptions = {
+          'key' : '102365cc44750e44da2585dd849d0544',
+          'format' : 'iframe',
+          'height' : 600,
+          'width' : 160,
+          'params' : {}
+        };
+      </script>
+      <script src="https://www.highperformanceformat.com/102365cc44750e44da2585dd849d0544/invoke.js"></script>
+      </div>
+    <div class="floating-ad ad-right"><script>
+        atOptions = {
+          'key' : '102365cc44750e44da2585dd849d0544',
+          'format' : 'iframe',
+          'height' : 600,
+          'width' : 160,
+          'params' : {}
+        };
+      </script>
+      <script src="https://www.highperformanceformat.com/102365cc44750e44da2585dd849d0544/invoke.js"></script>
+      </div>
+
+    <div class="ad-container"><script>
+        atOptions = {
+          'key' : '4a6e385696d7412c11a07024ff6bf8ae',
+          'format' : 'iframe',
+          'height' : 90,
+          'width' : 728,
+          'params' : {}
+        };
+      </script>
+      <script src="https://www.highperformanceformat.com/4a6e385696d7412c11a07024ff6bf8ae/invoke.js"></script>
+      </div>
+
+    <h1>HMK Piano Keyboard</h1>
+    
+    <div class="dashboard">
+        <div class="control-group">
+            <label>Choose Instrumental Sound</label>
+            <select id="waveType">
+                <option value="flute">💨 Pure Wind Flute (વાંસળી)</option>
+                <option value="piano">🎹 Acoustic Grand Piano</option>
+                <option value="rhodes">🎼 Rhodes Electric Piano</option>
+                <option value="synth">🎸 Polyphonic Lead Synth</option>
+                <option value="organ">⛪ Church Pipe Organ</option>
+                <option value="retro">👾 Retro 8-Bit Chiptune</option>
+                <option value="ambient">✨ Ambient Space Pad</option>
+                <option value="guitar">🎻 Electric Plucked Guitar</option>
+                <option value="xylophone">🪵 Wooden Xylophone</option>
+                <option value="brass">🎺 Bright Brass Horns</option>
+                <option value="bass">🔊 Deep Sub Bass Sine</option>
+                <option value="cosmic">🚀 Cosmic Retro FX</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label>Master Volume</label>
+            <input type="range" id="volume" min="0" max="1" step="0.1" value="0.7" style="accent-color: #10b981;">
+        </div>
+
+        <div class="control-group">
+            <label>Key Hints</label>
+            <button id="toggleLabels">Hide Hints</button>
+        </div>
+
+        <div class="control-group">
+            <label>MP3 Audio Recorder</label>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <button id="recBtn" class="btn-rec">🔴 Record</button>
+                <button id="stopBtn" class="btn-stop" disabled>⏹️ Download MP3</button>
+                <div id="status"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="piano-housing">
+        <div class="piano-keys" id="pianoKeysContainer"></div>
+    </div>
+
+    <div class="ad-container"><script>
+        atOptions = {
+          'key' : '4a6e385696d7412c11a07024ff6bf8ae',
+          'format' : 'iframe',
+          'height' : 90,
+          'width' : 728,
+          'params' : {}
+        };
+      </script>
+      <script src="https://www.highperformanceformat.com/4a6e385696d7412c11a07024ff6bf8ae/invoke.js"></script>
+      </div>
+
+    <div class="footer-credits">
+        Made with ❤️ by <span>Hasmukh Kukadiya</span>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const processor = audioCtx.createScriptProcessor(4096, 1, 1);
+        let isRecording = false;
+        let mp3Encoder;
+        let mp3Data = [];
+
+        const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+        const pcKeyMap = {
+            'z': 'C3', 's': 'C#3', 'x': 'D3', 'd': 'D#3', 'c': 'E3', 'v': 'F3', 'g': 'F#3', 'b': 'G3', 'h': 'G#3', 'n': 'A3', 'j': 'A#3', 'm': 'B3',
+            'a': 'C4', 'w': 'C#4', 's_mid': 'D4', 'e': 'D#4', 'd_mid': 'E4', 'f': 'F4', 't': 'F#4', 'g_mid': 'G4', 'y': 'G#4', 'h_mid': 'A4', 'u': 'A#4', 'j_mid': 'B4',
+            'q': 'C5', '2': 'C#5', 'w_high': 'D5', '3': 'D#5', 'e_high': 'E5', 'r': 'F5', '5': 'F#5', 't_high': 'G5', '6': 'G#5', 'y_high': 'A5', '7': 'A#5', 'u_high': 'B5'
+        };
+
+        const reverseKeyHints = {
+            'C3': 'Z', 'C#3': 'S', 'D3': 'X', 'D#3': 'D', 'E3': 'C', 'F3': 'V', 'F#3': 'G', 'G3': 'B', 'G#3': 'H', 'A3': 'N', 'A#3': 'J', 'B3': 'M',
+            'C4': 'A', 'C#4': 'W', 'D4': 'S', 'D#4': 'E', 'E4': 'D', 'F4': 'F', 'F#4': 'T', 'G4': 'G', 'G#4': 'Y', 'A4': 'H', 'A#4': 'U', 'B4': 'J',
+            'C5': 'Q', 'C#5': '2', 'D5': 'W', 'D#5': '3', 'E5': 'E', 'F5': 'R', 'F#5': '5', 'G5': 'T', 'G#5': '6', 'A5': 'Y', 'A#5': '7', 'B5': 'U'
+        };
+
+        function getFrequency(noteIndex, octave) {
+            const pitchIndex = noteNames.indexOf(noteIndex);
+            const n = (pitchIndex - 9) + (octave - 4) * 12;
+            return 440 * Math.pow(2, n / 12);
+        }
+
+        const container = document.getElementById('pianoKeysContainer');
+        let whiteKeyCount = 0;
+
+        for (let octave = 3; octave <= 5; octave++) {
+            noteNames.forEach(note => {
+                const isBlack = note.includes('#');
+                const fullNoteStr = `${note}${octave}`;
+                const key = document.createElement('div');
+                key.className = `key ${isBlack ? 'black' : 'white'}`;
+                key.setAttribute('data-note', fullNoteStr);
+                
+                if (reverseKeyHints[fullNoteStr]) {
+                    const pcLabel = document.createElement('span');
+                    pcLabel.className = 'pckey-label';
+                    pcLabel.innerText = reverseKeyHints[fullNoteStr];
+                    key.appendChild(pcLabel);
+                }
+
+                if (isBlack) {
+                    const leftPos = (whiteKeyCount * 50) - 15;
+                    key.style.left = `${leftPos}px`;
+                } else {
+                    whiteKeyCount++;
+                }
+                container.appendChild(key);
+            });
+        }
+
+        // એક્ટિવ સાઉન્ડ્સ (Oscillators) ને સ્ટોર કરવા માટેનું ઓબ્જેક્ટ
+        let activeNodes = {};
+
+        // --- એડવાન્સ સસ્ટેન સાઉન્ડ એન્જિન ---
+        function startTone(noteFull) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (activeNodes[noteFull]) return; // જો ઓલરેડી ચાલુ હોય તો ફરીથી શરૂ ન કરવું
+
+            const parseNote = noteFull.slice(0, -1);
+            const parseOctave = parseInt(noteFull.slice(-1));
+            const frequency = getFrequency(parseNote, parseOctave);
+
+            if (!frequency || isNaN(frequency)) return;
+
+            const osc = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            const inst = document.getElementById('waveType').value;
+            const volume = document.getElementById('volume').value;
+
+            gainNode.gain.setValueAtTime(volume, audioCtx.currentTime);
+
+            // ઇન્સ્ટ્રુમેન્ટ ટાઇપ સેટિંગ્સ
+            if (inst === 'flute') {
+                osc.type = 'sine';
+                const vibrato = audioCtx.createOscillator();
+                const vibratoGain = audioCtx.createGain();
+                vibrato.frequency.value = 5.8;
+                vibratoGain.gain.value = 3.5;
+                vibrato.connect(vibratoGain); vibratoGain.connect(osc.frequency);
+                vibrato.start();
+                activeNodes[noteFull + '_vib'] = vibrato; // વાઇબ્રેટો ટ્રેક કરવા
+                gainNode.gain.linearRampToValueAtTime(volume, audioCtx.currentTime + 0.1); // સ્મૂધ એટેક
+            } 
+            else if (inst === 'piano') {
+                osc.type = 'triangle';
+                gainNode.gain.exponentialRampToValueAtTime(volume * 0.3, audioCtx.currentTime + 1.5); // ધીમેથી ઓછું થવું
+            } 
+            else if (inst === 'rhodes') {
+                osc.type = 'sine'; osc2.type = 'triangle';
+                osc2.frequency.value = frequency * 2;
+                osc2.connect(gainNode); osc2.start();
+                activeNodes[noteFull + '_osc2'] = osc2;
+            } 
+            else if (inst === 'synth') {
+                osc.type = 'sawtooth';
+                gainNode.gain.setValueAtTime(volume * 0.4, audioCtx.currentTime);
+            } 
+            else if (inst === 'organ') {
+                osc.type = 'square'; osc2.type = 'sine';
+                osc2.frequency.value = frequency * 0.5;
+                osc2.connect(gainNode); osc2.start();
+                activeNodes[noteFull + '_osc2'] = osc2;
+            } 
+            else if (inst === 'retro') {
+                osc.type = 'square';
+            } 
+            else if (inst === 'ambient') {
+                osc.type = 'sine';
+                gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(volume, audioCtx.currentTime + 0.4); // વેરી સ્મૂધ એટેક
+            } 
+            else if (inst === 'guitar') {
+                osc.type = 'sawtooth';
+                gainNode.gain.exponentialRampToValueAtTime(volume * 0.1, audioCtx.currentTime + 0.8);
+            } 
+            else if (inst === 'xylophone') {
+                osc.type = 'sine'; osc2.type = 'square';
+                osc2.frequency.value = frequency * 4;
+                osc2.connect(gainNode); osc2.start();
+                activeNodes[noteFull + '_osc2'] = osc2;
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4); // આ શાર્પ જ રહેશે
+            } 
+            else if (inst === 'brass') {
+                osc.type = 'sawtooth';
+                osc2.type = 'sawtooth'; osc2.frequency.value = frequency + 2; // Detune
+                osc2.connect(gainNode); osc2.start();
+                activeNodes[noteFull + '_osc2'] = osc2;
+            } 
+            else if (inst === 'bass') {
+                osc.type = 'sine';
+            } 
+            else if (inst === 'cosmic') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(frequency * 1.5, audioCtx.currentTime + 1.5);
+            }
+
+            osc.frequency.value = frequency;
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            gainNode.connect(processor);
+
+            osc.start();
+
+            // ભવિષ્યમાં બંધ કરવા માટે નોડ્સ સેવ કરો
+            activeNodes[noteFull] = { osc: osc, gain: gainNode };
+        }
+
+        // --- કી છોડતી વખતે મ્યુઝિક બંધ કરવાની સિસ્ટમ ---
+        function stopTone(noteFull) {
+            if (activeNodes[noteFull]) {
+                const nodes = activeNodes[noteFull];
+                const currentTime = audioCtx.currentTime;
+                
+                // અચાનક ઝટકા સાથે બંધ થવાના બદલે સહેજ સ્મૂધ રીલીઝ ઇફેક્ટ (Fade Out)
+                nodes.gain.gain.setValueAtTime(nodes.gain.gain.value, currentTime);
+                nodes.gain.gain.exponentialRampToValueAtTime(0.001, currentTime + 0.1);
+                
+                setTimeout(() => {
+                    nodes.osc.stop();
+                    try { nodes.osc.disconnect(); } catch(e){}
+                }, 120);
+
+                // જો સપોર્ટિંગ બીજા ઓસિલેટર ચાલુ હોય તો તેને પણ બંધ કરો
+                if (activeNodes[noteFull + '_osc2']) {
+                    try { activeNodes[noteFull + '_osc2'].stop(); } catch(e){}
+                    delete activeNodes[noteFull + '_osc2'];
+                }
+                if (activeNodes[noteFull + '_vib']) {
+                    try { activeNodes[noteFull + '_vib'].stop(); } catch(e){}
+                    delete activeNodes[noteFull + '_vib'];
+                }
+
+                delete activeNodes[noteFull];
+            }
+        }
+
+        // માઉસ ઇવેન્ટ્સ (ક્લિક કરી રાખવા માટે)
+        document.querySelectorAll('.key').forEach(keyEl => {
+            const note = keyEl.getAttribute('data-note');
+            
+            keyEl.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                startTone(note);
+                keyEl.classList.add('active');
+            });
+
+            keyEl.addEventListener('mouseup', () => {
+                stopTone(note);
+                keyEl.classList.remove('active');
+            });
+
+            keyEl.addEventListener('mouseleave', () => {
+                stopTone(note);
+                keyEl.classList.remove('active');
+            });
+        });
+
+        // કીબોર્ડ ઇવેન્ટ્સ (Key Hold સપોર્ટ)
+        let activeKeys = {};
+        window.addEventListener('keydown', (e) => {
+            let key = e.key.toLowerCase();
+            if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return; // e.repeat રોકે છે જેથી લૂપ ના થાય
+
+            let fullNote = pcKeyMap[key];
+            
+            // સ્પેશિયલ મિડ-કીઝ કન્ડિશન
+            if (key === 's' && activeKeys['a']) fullNote = pcKeyMap['s_mid'];
+            if (key === 'd' && activeKeys['a']) fullNote = pcKeyMap['d_mid'];
+            if (key === 'g' && activeKeys['a']) fullNote = pcKeyMap['g_mid'];
+            if (key === 'h' && activeKeys['a']) fullNote = pcKeyMap['h_mid'];
+            if (key === 'j' && activeKeys['a']) fullNote = pcKeyMap['j_mid'];
+
+            if (fullNote) {
+                activeKeys[key] = fullNote; // કઈ કીથી કઈ નોટ વાગે છે તે યાદ રાખવા
+                startTone(fullNote);
+                const element = document.querySelector(`[data-note="${fullNote}"]`);
+                if (element) element.classList.add('active');
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            let key = e.key.toLowerCase();
+            let fullNote = activeKeys[key];
+            if (fullNote) {
+                stopTone(fullNote);
+                const element = document.querySelector(`[data-note="${fullNote}"]`);
+                if (element) element.classList.remove('active');
+                delete activeKeys[key];
+            }
+        });
+
+        // શો/હાઇડ હિન્ટ્સ બટન
+        const labelBtn = document.getElementById('toggleLabels');
+        labelBtn.addEventListener('click', () => {
+            const isHidden = container.classList.toggle('hide-labels');
+            labelBtn.innerText = isHidden ? "Show Hints" : "Hide Hints";
+        });
+
+        // MP3 રેકોર્ડિંગ એન્જિન
+        const recBtn = document.getElementById('recBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const statusDiv = document.getElementById('status');
+
+        processor.onaudioprocess = (e) => {
+            if (!isRecording) return;
+            const leftChannel = e.inputBuffer.getChannelData(0);
+            const pcmBuffer = new Int16Array(leftChannel.length);
+            for (let i = 0; i < leftChannel.length; i++) {
+                let s = Math.max(-1, Math.min(1, leftChannel[i]));
+                pcmBuffer[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+            const mp3buf = mp3Encoder.encodeBuffer(pcmBuffer);
+            if (mp3buf.length > 0) mp3Data.push(mp3buf);
+        };
+        processor.connect(audioCtx.destination);
+
+        recBtn.addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            mp3Data = [];
+            mp3Encoder = new lamejs.Mp3Encoder(1, audioCtx.sampleRate || 44100, 128);
+            isRecording = true;
+            recBtn.classList.add('recording');
+            recBtn.innerText = "🔴 Recording...";
+            recBtn.disabled = true;
+            stopBtn.disabled = false;
+            stopBtn.classList.add('active');
+            statusDiv.innerText = "Recording Live...";
+        });
+
+        stopBtn.addEventListener('click', () => {
+            if (isRecording) {
+                isRecording = false;
+                const endBuf = mp3Encoder.flush();
+                if (endBuf.length > 0) mp3Data.push(endBuf);
+
+                const mp3Blob = new Blob(mp3Data, { type: 'audio/mp3' });
+                const url = URL.createObjectURL(mp3Blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'my-keyboard-song.mp3';
+                a.click();
+
+                recBtn.classList.remove('recording');
+                recBtn.innerText = "🔴 Record";
+                recBtn.disabled = false;
+                stopBtn.disabled = true;
+                stopBtn.classList.remove('active');
+                statusDiv.innerText = "MP3 Saved!";
+                setTimeout(() => statusDiv.innerText = "", 3000);
+            }
+        });
+    </script>
+</body>
+</html>
